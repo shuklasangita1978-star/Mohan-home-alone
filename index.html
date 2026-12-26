@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Mohan: Home Alone 3D</title>
+<style>
+*{box-sizing:border-box;font-family:sans-serif;touch-action:none;user-select:none}
+body{margin:0;background:#050408;color:#fff;overflow:hidden}
+canvas#c{display:block;width:100vw;height:100vh}
+#top{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
+.tag{font-size:11px;letter-spacing:2px;color:#f87171;font-weight:800}
+.ttl{font-size:20px;font-weight:800;margin:2px 0}
+.sub{font-size:12px;color:#cbd5e1}
+.tbox{text-align:right;background:rgba(10,8,14,0.85);padding:6px 10px;border-radius:10px;border:1px solid #7f1d1d}
+.tm{font-size:22px;font-weight:800}
+.ts{font-size:9px;color:#f87171;font-weight:700}
+#rbox{position:fixed;top:80px;left:12px;right:12px;background:rgba(15,10,20,0.92);border:1px solid #7f1d1d;border-radius:12px;padding:10px 12px;z-index:5}
+.rl{font-size:10px;letter-spacing:1.5px;color:#fb7185;font-weight:800;margin-bottom:4px}
+.rt{font-size:13px;line-height:1.4;color:#f1f5f9}
+#dpad{position:fixed;bottom:24px;left:14px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:6px;z-index:6}
+.arr{width:48px;height:48px;border-radius:12px;background:rgba(24,20,34,0.92);border:1.5px solid #94a3b8;color:#fff;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.arr:active{background:#881337;border-color:#fda4af}
+#mwrap{position:fixed;bottom:24px;right:14px;background:rgba(8,10,18,0.94);border:2px solid #7f1d1d;border-radius:12px;padding:6px;z-index:6;text-align:center}
+#mttl{font-size:9px;letter-spacing:1.5px;color:#f87171;font-weight:800;margin-bottom:4px}
+canvas#mm{display:block;border-radius:6px;background:#090d16}
+#atk{position:fixed;bottom:164px;right:14px;padding:12px 14px;border-radius:12px;background:#7f1d1d;border:1px solid #f87171;color:#fff;font-weight:800;font-size:12px;z-index:6;display:none}
+#modal{position:fixed;inset:0;background:rgba(4,3,7,0.94);display:flex;align-items:center;justify-content:center;padding:18px;z-index:12}
+.card{width:100%;max-width:420px;background:#140d18;border:1px solid #be123c;border-radius:16px;padding:20px;text-align:center}
+.card h2{margin:0 0 8px;font-size:21px}
+.card p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#cbd5e1;white-space:pre-line}
+.btn{width:100%;padding:13px;margin-top:8px;border:1px solid #f43f5e;border-radius:10px;background:#881337;color:#fff;font-weight:700;font-size:14px;line-height:1.4}
+.btn.alt{background:#1e293b;border-color:#475569}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="top">
+  <div>
+    <div class="tag" id="tTag">LEVEL 1 / 5</div>
+    <div class="ttl" id="tTitle">Banglow &amp; Kitchen</div>
+    <div class="sub" id="tSub">Kitchen ke paas paheliyan suljhao</div>
+  </div>
+  <div class="tbox">
+    <div class="tm" id="tTime">05:00</div>
+    <div class="ts">ESCAPE CLOCK</div>
+  </div>
+</div>
+
+<div id="rbox">
+  <div class="rl" id="pLabel">RIDDLE 1 / 5</div>
+  <div class="rt" id="pText">Ready...</div>
+</div>
+
+<div id="dpad">
+  <div></div><button class="arr" id="bU">&#9650;</button><div></div>
+  <button class="arr" id="bL">&#9664;</button><button class="arr" id="bD">&#9660;</button><button class="arr" id="bR">&#9654;</button>
+</div>
+
+<div id="mwrap">
+  <div id="mttl">RADAR MAP</div>
+  <canvas id="mm" width="120" height="120"></canvas>
+</div>
+
+<button id="atk">ATTACK GHOST</button>
+
+<div id="modal">
+  <div class="card" id="card">
+    <h2>Mohan: Home Alone 3D</h2>
+    <p>Mohan apne aalishan banglow mein akela hai. 5 levels paar karke main gate se niklo!</p>
+    <button class="btn" id="startBtn">START GAME</button>
+  </div>
+</div>
+
+<script>
+const M_HOUSE=[
+[1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,1,0,0,0,0,2,1],[1,0,0,0,0,1,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],
+[1,0,0,0,0,1,0,0,0,0,0,1],[1,1,0,1,1,1,1,1,0,1,1,1],[1,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],
+[1,0,0,1,0,0,0,0,1,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1]];
+
+const M_MAZE=[
+[1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,1,0,0,0,0,0,2,1],[1,0,1,0,1,0,1,1,1,0,0,1],[1,0,1,0,0,0,0,0,1,0,1,1],
+[1,0,0,0,1,1,0,0,0,0,0,1],[1,1,1,0,0,0,0,1,1,0,0,1],[1,0,0,0,1,0,1,0,0,0,1,1],[1,0,1,0,0,0,1,0,1,0,0,1],
+[1,0,1,1,0,1,0,0,0,0,0,1],[1,0,0,0,0,0,0,1,0,1,0,1],[1,0,0,1,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1]];
+
+const M_LIFT=[
+[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,0,0,0,0,0,2,1,1,1],
+[1,1,1,0,0,0,0,0,0,1,1,1],[1,1,1,0,0,0,0,0,0,1,1,1],[1,1,1,0,0,0,0,0,0,1,1,1],[1,1,1,0,0,0,0,0,0,1,1,1],
+[1,1,1,0,0,0,0,0,0,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1]];
+
+const M_GATE=[
+[1,1,1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,2,2,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],[1,0,1,0,0,0,0,0,0,1,0,1],
+[1,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],[1,0,1,0,0,0,0,0,0,1,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],
+[1,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1,1]];
+
+let MAP=M_HOUSE;
+const RIDDLES=[
+{q:"1) Kitchen darwaaze par khat-khat hoti hai par baahar koi nahi? (Blue)",t:"WIND",l:"WINDOW",c:"#38bdf8"},
+{q:"2) Blade hai par khoon nahi, bread kaat-ta hai ungli nahi? (Red)",t:"KNIFE",l:"KNIFE",c:"#ef4444"},
+{q:"3) Jitna badhta hai utna hi kam dikhai deta hai? (Purple)",t:"DARK",l:"SHADOW",c:"#a855f7"},
+{q:"4) Din mein sota hai aur raat mein roshni deta hai? (Yellow)",t:"LAMP",l:"CANDLE",c:"#facc15"},
+{q:"5) Chhoti cheez jo ghumane par darwaaze ka taala kholti hai? (Green)",t:"KEY",l:"KEY",c:"#22c55e"}
+];
+const VIS=[
+{i:"Garam saans aur normal dhadkan (76 BPM)",g:false},
+{i:"Zameen par parchhai gayab hai aur hawa thandi hai!",g:true},
+{i:"Normal kadam aur seedhi nazar",g:false},
+{i:"Aadmi jaisa chehra par aankhein laal chamak rahi hain!",g:true}
+];
+
+const cv=document.getElementById("c"),cx=cv.getContext("2d");
+const mc=document.getElementById("mm"),mx=mc.getContext("2d");
+const md=document.getElementById("modal"),cd=document.getElementById("card"),ak=document.getElementById("atk");
+function rsz(){cv.width=innerWidth;cv.height=innerHeight;}addEventListener("resize",rsz);rsz();
+
+let lv=1,tm=300,ri=0,vi=0,ks=0,bx=0,kn=0,hp=100,hk=false;
+let px=2.5,py=9.5,pa=-Math.PI/2,gh={x:9.5,y:2.5,on:true},it=[],hd={u:0,d:0,l:0,r:0},lk=0,lx=0,tk=0;
+
+function tone(freq,dur,type){
+try{
+const AC=window.AudioContext||window.webkitAudioContext;
+const ctx=new AC(),o=ctx.createOscillator(),g=ctx.createGain();
+o.type=type||"sine";o.frequency.value=freq;g.gain.value=.07;
+o.connect(g);g.connect(ctx.destination);o.start();
+setTimeout(()=>{o.stop();ctx.close();},dur);
+}catch(e){}
+}
+
+function bnd(id,k){
+const e=document.getElementById(id);
+e.onpointerdown=v=>{v.preventDefault();hd[k]=1;};
+e.onpointerup=e.onpointercancel=e.onpointerleave=()=>{hd[k]=0;};
+}
+bnd("bU","u");bnd("bD","d");bnd("bL","l");bnd("bR","r");
+
+function pop(t,p,b1,f1,b2,f2){
+hd={u:0,d:0,l:0,r:0};cd.innerHTML="";
+const h=document.createElement("h2");h.textContent=t;
+const d=document.createElement("p");d.textContent=p;
+const a=document.createElement("button");a.className="btn";a.textContent=b1;
+a.onclick=()=>{md.style.display="none";f1();};
+cd.append(h,d,a);
+if(b2){const b=document.createElement("button");b.className="btn alt";b.textContent=b2;b.onclick=()=>{md.style.display="none";f2();};cd.append(b);}
+md.style.display="flex";
+}
+
+function hud(a,b,c,d,e){
+document.getElementById("tTag").textContent=a;document.getElementById("tTitle").textContent=b;
+document.getElementById("tSub").textContent=c;document.getElementById("pLabel").textContent=d;
+document.getElementById("pText").textContent=e;
+}
+
+function spots(n,mdist){
+const a=[];
+for(let y=1;y<11;y++)for(let x=1;x<11;x++)if(MAP[y][x]===0&&Math.hypot(x+.5-px,y+.5-py)>mdist)a.push({x:x+.5,y:y+.5});
+return a.sort(()=>Math.random()-.5).slice(0,n);
+}
+
+function openLevel5Choice(){
+pop(
+"Level 5: Main Gate Choice",
+"Mohan neeche aa gaya par main gate ke bahar nahi ja paata. Bhoot ke gale mein purani peetal ki chabi latak rahi hai.\n\n1. Table ke neeche chhup kar sahi mauke ka intezar kare\n2. Zameen par padi jalti laalten utha kar bhoot par maarega",
+"1. Table ke neeche chhup kar intezar kare",
+()=>{
+tone(300,180,"triangle");
+pop(
+"Table ke Neeche — Level 1",
+"Mohan ne bina koi aawaz kiye furti se table ke neeche chhupne ka faisla kiya. Woh apni saansein rok kar andhere mein dubak gaya.\n\nBhoot dheere-dheere apni gardan mod kar Mohan ko ghoor raha hai aur uske gale ki chabi chamak rahi hai. Mohan kya karega?",
+"Option 1: Jalti laalten utha kar bhoot par maarega",
+()=>{hk=true;hp=25;tone(620,220,"triangle");document.getElementById("pText").textContent="Aag se bhoot peeche hata! Peetal ki chabi mil gayi — ATTACK GHOST dabao!";},
+"Option 2: Table ke neeche chhup kar patthar phenkega",
+()=>{
+tone(150,360,"sawtooth");
+pop(
+"Game Over — Mohan Haar Gaya!",
+"Achanak main gate ki zanjeer khankhane lagi aur table ke neeche se ek thandi hawa guzri. Mohan ne socha mauka mil gaya, woh chabhi lene aage badha, par peetal ki chabi uske haath se chhoot kar seedha bhoot ke pairon ke paas ja giri. Bhoot ne nazar neeche ki, chabhi uthaayi, aur ek hi jhatke mein gate ko bhirra diya—par tala khula reh gaya. Mohan peeche hata, par bhoot ne uska peechha kiya aur ek bhaari parchhai ne use gher liya.",
+"Level 5 Choice Dobara Try Karo",openLevel5Choice,
+"Poora Game Shuru Se Khelo",()=>go(1)
+);
+}
+);
+},
+"2. Jalti laalten utha kar bhoot par maarega",
+()=>{hk=true;hp=25;tone(620,220,"triangle");document.getElementById("pText").textContent="Aag se bhoot peeche hata! Peetal ki chabi mil gayi — ATTACK GHOST dabao!";}
+);
+}
+
+function go(n){
+lv=n;tm=300;ak.style.display="none";
+if(n===1){
+MAP=M_HOUSE;ri=0;px=2.5;py=9.5;pa=-Math.PI/2;hk=false;gh={x:9.5,y:2.5,on:true};
+const ks2=[{x:6.5,y:2.5},{x:8.5,y:1.5},{x:9.5,y:3.5},{x:7.5,y:4.5},{x:6.5,y:1.5}];
+it=RIDDLES.map((r,i)=>({x:ks2[i].x,y:ks2[i].y,t:r.t,l:r.l,c:r.c}));
+hud("LEVEL 1 / 5","Banglow & Kitchen","Kitchen ke paas 5 paheliyan suljhao","RIDDLE 1 / 5",RIDDLES[0].q);
+}else if(n===2){
+MAP=M_MAZE;px=1.5;py=10.5;pa=-Math.PI/2;gh={x:10.5,y:1.5,on:true};ks=0;bx=0;
+it=spots(20,1.8).map((p,i)=>({x:p.x,y:p.y,t:i<10?"KEY":"BOX",l:i<10?"KEY":"BOX",c:i<10?"#facc15":"#38bdf8"}));
+hud("LEVEL 2 / 5","Bhul Bhulaiya","10 Keys aur 10 Boxes dhoondho","MAZE ITEMS","Keys: 0/10 | Boxes: 0/10");
+}else if(n===3){
+MAP=M_HOUSE;px=5.5;py=6.5;pa=-Math.PI/2;gh={x:5.5,y:2.5,on:false};vi=0;it=[];
+hud("LEVEL 3 / 5","Machine Scanner","Asli insaan pehchano","SCANNER",VIS[0].i);askV();
+}else if(n===4){
+MAP=M_LIFT;px=5.5;py=7.5;pa=-Math.PI/2;gh={x:4.5,y:3.5,on:true};kn=0;
+it=spots(10,.9).map(p=>({x:p.x,y:p.y,t:"KNIFE",l:"KNIFE",c:"#fb7185"}));
+hud("LEVEL 4 / 5","Haunted Lift","Lift ke andar 10 chhote Knife ikattha karo!","LIFT WEAPONS","Knives: 0/10");
+}else if(n===5){
+MAP=M_GATE;px=5.5;py=9.5;pa=-Math.PI/2;hp=100;hk=false;it=[];gh={x:5.5,y:3.5,on:true};ak.style.display="block";
+hud("LEVEL 5 / 5","Banglow Main Gate","Chabi ke liye faisla lo!","FINAL CHOICE","Shadow HP: 100%");
+openLevel5Choice();
+}
+}
+
+function askV(){
+const v=VIS[vi];document.getElementById("pText").textContent="Person "+(vi+1)+"/4: "+v.i;
+pop("Scanner ("+(vi+1)+"/4)",v.i,"LEFT (Insaan)",()=>chkV(false),"RIGHT (Bhoot)",()=>chkV(true));
+}
+function chkV(g){if(g!==VIS[vi].g){pop("IT CAUGHT YOU","Galat faisla!","RESTART",()=>go(1));return;}vi++;if(vi>=VIS.length)go(4);else askV();}
+
+document.getElementById("startBtn").onclick=()=>{md.style.display="none";go(1);};
+ak.onclick=()=>{
+if(lv!==5)return;
+if(Math.hypot(px-gh.x,py-gh.y)<3.5){
+if(!hk){openLevel5Choice();return;}
+hp=Math.max(0,hp-25);tone(540,160,"triangle");
+document.getElementById("pText").textContent="Shadow HP: "+hp+"%";
+if(hp<=0&&hk)pop("MOHAN ESCAPED!","Peetal ki chabi se main gate khul gaya aur Mohan bach gaya!","PLAY AGAIN",()=>go(1));
+}else document.getElementById("pText").textContent="Bhoot ke thoda aur paas jao!";
+};
+
+cv.ontouchstart=e=>{lk=1;lx=e.touches[0].clientX;};
+cv.ontouchmove=e=>{if(lk){pa+=(e.touches[0].clientX-lx)*.0065;lx=e.touches[0].clientX;}};
+cv.ontouchend=()=>{lk=0;};
+
+setInterval(()=>{
+if(md.style.display==="flex")return;tm--;const t=Math.max(0,tm);
+document.getElementById("tTime").textContent=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
+if(tm<=0)pop("TIME UP!","Level "+lv+" of 5.","TRY AGAIN",()=>go(1));
+},1000);
+
+function draw(){
+const W=cv.width,H=cv.height;tk++;const lift=lv===4,fl=lift&&(tk%45<5)?.45:1;
+cx.fillStyle=lift?"#0d131a":"#08060c";cx.fillRect(0,0,W,H/2);
+cx.fillStyle=lift?"#18202c":"#120c16";cx.fillRect(0,H/2,W,H/2);
+const rays=110,fov=Math.PI/3,zb=new Array(rays);
+for(let i=0;i<rays;i++){
+const ra=pa-fov/2+(i/rays)*fov,co=Math.cos(ra),si=Math.sin(ra);let d=0,wt=1;
+while(d<12){d+=.04;const rx=Math.floor(px+co*d),ry=Math.floor(py+si*d);if(MAP[ry]&&MAP[ry][rx]>0){wt=MAP[ry][rx];break;}}
+const cr=d*Math.cos(ra-pa);zb[i]=cr;const h=Math.min(H,H/Math.max(.2,cr)),sh=Math.max(15,(140-cr*14)*fl);
+cx.fillStyle=wt===2?`rgb(${Math.floor(sh+65)},30,30)`:lift?`rgb(${Math.floor(sh*.75)},${Math.floor(sh*.85)},${Math.floor(sh+15)})`:`rgb(${Math.floor(sh+14)},${Math.floor(sh*.72)},${Math.floor(sh*.86)})`;
+cx.fillRect(i*(W/rays),(H-h)/2,W/rays+1,h);
+}
+const sp=it.slice();if(gh.on)sp.push({x:gh.x,y:gh.y,l:lv===5?"BOSS "+hp+"%":"GHOST",c:"#dc2626",g:1});
+sp.sort((a,b)=>Math.hypot(b.x-px,b.y-py)-Math.hypot(a.x-px,a.y-py));
+for(const s of sp){
+const dx=s.x-px,dy=s.y-py,d=Math.hypot(dx,dy);let an=Math.atan2(dy,dx)-pa;
+while(an>Math.PI)an-=Math.PI*2;while(an<-Math.PI)an+=Math.PI*2;
+if(Math.abs(an)<fov*.75&&d>.25){
+const sx=(.5+an/fov)*W,ri2=Math.floor((sx/W)*rays);
+if(ri2>=0&&ri2<rays&&d<zb[ri2]){
+const sz=Math.min(200,(H/d)*(s.g?.6:.4));
+if(s.g){cx.fillStyle="#110a16";cx.beginPath();cx.arc(sx,H/2-sz*.15,sz*.28,Math.PI,0);cx.lineTo(sx+sz*.3,H/2+sz*.42);cx.lineTo(sx-sz*.3,H/2+sz*.42);cx.closePath();cx.fill();
+cx.fillStyle="#ff2a2a";cx.fillRect(sx-sz*.1,H/2-sz*.18,sz*.06,sz*.05);cx.fillRect(sx+sz*.04,H/2-sz*.18,sz*.06,sz*.05);}
+else{cx.fillStyle=s.c;cx.fillRect(sx-sz*.24,H/2-sz*.24,sz*.48,sz*.62);}
+cx.fillStyle="#fff";cx.font="bold 11px sans-serif";cx.textAlign="center";cx.fillText(s.l,sx,H/2-sz*.35);
+}}}
+mx.clearRect(0,0,120,120);
+for(let y=0;y<12;y++)for(let x=0;x<12;x++){mx.fillStyle=MAP[y][x]===2?"#ef4444":MAP[y][x]===1?"#334155":"#0b1120";mx.fillRect(x*10,y*10,9.2,9.2);}
+for(const s of it){mx.fillStyle=s.c;mx.beginPath();mx.arc(s.x*10,s.y*10,3,0,Math.PI*2);mx.fill();}
+if(gh.on){mx.fillStyle="#ff2a2a";mx.beginPath();mx.arc(gh.x*10,gh.y*10,4,0,Math.PI*2);mx.fill();}
+mx.strokeStyle="#38bdf8";mx.lineWidth=2;mx.beginPath();mx.moveTo(px*10,py*10);mx.lineTo(px*10+Math.cos(pa)*11,py*10+Math.sin(pa)*11);mx.stroke();
+mx.fillStyle="#fff";mx.beginPath();mx.arc(px*10,py*10,3.5,0,Math.PI*2);mx.fill();
+}
+
+function loop(){
+if(md.style.display!=="flex"){
+if(hd.l)pa-=.05;if(hd.r)pa+=.05;const st=(hd.u?.055:0)-(hd.d?.055:0);
+const nx=px+Math.cos(pa)*st,ny=py+Math.sin(pa)*st;
+if(MAP[Math.floor(py)][Math.floor(nx)]===0)px=nx;if(MAP[Math.floor(ny)][Math.floor(px)]===0)py=ny;
+if(gh.on){
+const gs=lv===4?.008:.012,ga=Math.atan2(py-gh.y,px-gh.x),gx=gh.x+Math.cos(ga)*gs,gy=gh.y+Math.sin(ga)*gs;
+if(MAP[Math.floor(gh.y)][Math.floor(gx)]===0)gh.x=gx;if(MAP[Math.floor(gy)][Math.floor(gh.x)]===0)gh.y=gy;
+if(Math.hypot(px-gh.x,py-gh.y)<.55&&lv!==5)pop("IT CAUGHT YOU!","Parchhai ne Mohan ko pakad liya!","TRY AGAIN",()=>go(1));
+}
+for(let i=it.length-1;i>=0;i--){
+const s=it[i];
+if(Math.hypot(px-s.x,py-s.y)<1.15){
+if(lv===1){if(s.t===RIDDLES[ri].t){it.splice(i,1);ri++;if(ri>=RIDDLES.length)go(2);else hud("LEVEL 1 / 5","Banglow & Kitchen","Paheli "+(ri+1)+"/5","RIDDLE "+(ri+1)+" / 5",RIDDLES[ri].q);}
+else document.getElementById("pText").textContent=RIDDLES[ri].q+" (Ye "+s.l+" hai)";}
+else if(lv===2){if(s.t==="KEY")ks++;else bx++;it.splice(i,1);document.getElementById("pText").textContent="Keys: "+ks+"/10 | Boxes: "+bx+"/10";if(ks>=10&&bx>=10)go(3);}
+else if(lv===4){kn++;it.splice(i,1);document.getElementById("pText").textContent="Knives: "+kn+"/10";if(kn>=10)go(5);}
+}}}
+draw();requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
